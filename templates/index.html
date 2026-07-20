@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jetson Camera</title>
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <h1>Jetson Camera</h1>
+  <span id="rec-indicator" class="rec-indicator hidden">&#9679; REC <span id="rec-timer">00:00</span></span>
+</header>
+
+<main>
+  <div class="preview-wrap">
+    <img id="preview" src="/stream.mjpg" alt="Live camera preview">
+  </div>
+
+  <div class="controls">
+    <button id="btn-capture" class="btn">Take Photo</button>
+    <button id="btn-record" class="btn btn-record">Start Recording</button>
+  </div>
+
+  <p id="toast" class="toast hidden"></p>
+
+  <section class="gallery">
+    <h2>Photos</h2>
+    <div id="gallery-photos" class="gallery-grid"></div>
+    <h2>Videos</h2>
+    <div id="gallery-videos" class="gallery-grid"></div>
+  </section>
+</main>
+
+<script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="$HOME/jetson-cam-server"
+PIDFILE="$APP_DIR/run.pid"
+LOGFILE="$APP_DIR/start.log"
+
+is_running() {
+  [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
+}
+
+do_start() {
+  if is_running; then
+    echo "Already running."
+  else
+    cd "$APP_DIR"
+    rm -f "$LOGFILE"
+    nohup ./start.sh > "$LOGFILE" 2>&1 < /dev/null &
+    echo $! > "$PIDFILE"
+    disown
+    echo "Starting..."
+  fi
+  for _ in $(seq 1 30); do
+    url=$(grep -oE 'https://[A-Za-z0-9.-]+\.ngrok-free\.app' "$LOGFILE" 2>/dev/null | head -1 || true)
+    if [[ -n "$url" ]]; then
+      echo "Live at: $url"
+      return 0
+    fi
+    sleep 1
+  done
+  echo "Timed out waiting for public URL — check $LOGFILE" >&2
+  return 1
+}
+
+do_stop() {
+  if is_running; then
+    kill "$(cat "$PIDFILE")"
+    rm -f "$PIDFILE"
+    echo "Stopped."
+  else
+    echo "Not running."
+  fi
+}
+
+do_status() {
+  if is_running; then
+    url=$(grep -oE 'https://[A-Za-z0-9.-]+\.ngrok-free\.app' "$LOGFILE" 2>/dev/null | head -1 || true)
+    echo "Running.${url:+ URL: $url}"
+  else
+    echo "Not running."
+  fi
+}
+
+case "${1:-}" in
+  start) do_start ;;
+  stop) do_stop ;;
+  status) do_status ;;
+  restart) do_stop; sleep 1; do_start ;;
+  *) echo "Usage: jetcam {start|stop|status|restart}" >&2; exit 1 ;;
+esac

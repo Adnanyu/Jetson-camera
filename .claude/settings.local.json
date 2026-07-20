@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'v4l2-ctl --list-devices 2>&1; echo; ls -la /dev/video* 2>&1')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'sudo -n dmesg 2>/dev/null | grep -i -E \"imx219|vi 154|nvcsi|tegra-camera\" | tail -30 || echo \"no sudo -n, skip\"')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'which gst-launch-1.0; gst-inspect-1.0 nvarguscamerasrc 2>&1 | head -5')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'which ngrok; ngrok config check 2>&1; ngrok --version 2>&1')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'python3 --version; pip3 --version; which python3')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'systemctl status nvargus-daemon --no-pager 2>&1 | head -15')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'sudo -n true 2>&1 && echo \"PASSWORDLESS_SUDO_OK\" || echo \"SUDO_NEEDS_PASSWORD\"')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'find / -iname \"ngrok*\" -maxdepth 6 2>/dev/null')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'curl -s -m 5 -o /dev/null -w \"http_status:%{http_code}\\\\n\" https://ngrok.com || echo \"NO INTERNET / curl missing\"')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'v4l2-ctl -d /dev/video0 --list-formats-ext 2>&1 | head -30')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'python3 -m venv --help >/dev/null 2>&1 && echo OK_VENV || echo NO_VENV')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'python3 -c \"import gi; gi.require_version\\(\\\\\"Gst\\\\\",\\\\\"1.0\\\\\"\\); from gi.repository import Gst; Gst.init\\(None\\); print\\(\\\\\"GST_PY_OK\\\\\", Gst.version_string\\(\\)\\)\" 2>&1')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'python3 -c \"import flask; print\\(flask.__version__\\)\" 2>&1')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'df -h / /home 2>&1')",
+      "Bash(ssh -o BatchMode=yes adnan@10.3.27.112 'gst-inspect-1.0 nvv4l2h264enc 2>&1 | head -5')",
+      "Bash(ssh *)"
+    ]
+  }
+}

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A Flask web app that runs on a headless Jetson Orin Nano and exposes a Raspberry Pi Camera Module 2 (CSI, IMX219 sensor) as a browser UI: live MJPEG preview, photo capture, and video recording. The app is tunneled to the public internet via `ngrok` so it can be reached from any device without port-forwarding.
+A Flask web app that runs on a headless Jetson Orin Nano and exposes a Raspberry Pi Camera Module 2 (CSI, IMX219 sensor) as a browser UI: live MJPEG preview, photo capture, and video recording. By default it's exposed on the local network only; it can optionally be tunneled to the public internet via `ngrok` (see "Running it" below) so it can be reached from any device without port-forwarding — but ngrok's free-tier bandwidth is easily exhausted by MJPEG streaming and video downloads, so local network access is the default and ngrok is opt-in.
 
 This repo is developed locally on macOS and deployed to the Jetson over SSH/rsync — the code never runs on the machine it's edited on.
 
@@ -21,10 +21,12 @@ This repo is developed locally on macOS and deployed to the Jetson over SSH/rsyn
 
 ## Running it (on the Jetson)
 
-- `jetcam start` / `jetcam stop` / `jetcam status` / `jetcam restart` — the day-to-day interface. Symlinked into `~/bin/jetcam` (on `PATH` via `.bashrc`). Starts Flask + ngrok detached (survives SSH disconnect), polls ngrok's local API, and prints the public HTTPS URL. `stop` sends `SIGTERM` to the tracked PID (in `run.pid`), which `start.sh`'s trap turns into a clean shutdown of both processes.
-- `./start.sh` directly — what `jetcam` wraps. Useful for foreground debugging (Ctrl+C to stop) since it prints Flask/ngrok logs' locations and the tunnel URL.
-- `venv/bin/python app.py` directly — runs just the Flask server on port 5000 (LAN only, no ngrok). Useful for isolating whether a bug is in the app or in the tunnel.
-- Logs: `flask.log`, `ngrok.log`, `start.log` in the deploy directory.
+- Two exposure modes, chosen with a `-local`/`-ngrok` flag: **`-local`** (the default when no flag is given) binds only to the LAN — no tunnel process at all — and prints both a `localhost` and a `Network` (LAN IP) URL. **`-ngrok`** additionally launches the ngrok tunnel and prints the public HTTPS URL. Local is the default because ngrok's free-tier bandwidth is easily exhausted by MJPEG streaming and video downloads; reach for `-ngrok` only when off-LAN access is actually needed.
+- `jetcam start [-local|-ngrok]` / `jetcam stop` / `jetcam status` / `jetcam restart [-local|-ngrok]` — the day-to-day interface. Symlinked into `~/bin/jetcam` (on `PATH` via `.bashrc`). Starts Flask (and ngrok, if `-ngrok`) detached (survives SSH disconnect), and prints the URL. `stop` sends `SIGTERM` to the tracked PID (in `run.pid`), which `start.sh`'s trap turns into a clean shutdown of both processes. `restart` does not remember the mode it was previously started in — it falls back to the default (`-local`) unless a flag is passed explicitly.
+- `jetcam start`/`status` read the URL back out of `start.log` by grepping a `JETCAM_URL=...` marker line that `start.sh` prints in both modes — not an ngrok-specific pattern, since the URL format differs between modes.
+- `./start.sh [-local|-ngrok]` directly — what `jetcam` wraps. Useful for foreground debugging (Ctrl+C to stop) since it prints Flask's (and ngrok's, if applicable) log locations and the resulting URL(s).
+- `venv/bin/python app.py` directly — runs just the Flask server on port 5000 with no wrapper script at all (still LAN-reachable, since `app.py` binds `0.0.0.0`; just no `jetcam`-managed PID/log). Useful for isolating whether a bug is in the app or in `start.sh`/ngrok.
+- Logs: `flask.log`, `ngrok.log` (only written in `-ngrok` mode), `start.log` in the deploy directory.
 
 ## One-time Jetson setup (already done on the current deployment target; needed again for a fresh Jetson)
 
@@ -57,4 +59,4 @@ Vanilla HTML/CSS/JS (`templates/index.html`, `static/app.js`, `static/style.css`
 
 - Camera orientation is corrected in software (`FLIP_METHOD = 2` in `camera.py`, applied to `nvvidconv` in both branches) because the physical module is mounted upside down — this is not a bug, don't "fix" it back to 0.
 - The `/dev/video0` raw output from this sensor is Bayer (`RG10`), not YUV — plain OpenCV `VideoCapture(0)` or `v4l2src` would get unusable raw sensor data. Frames must go through `nvarguscamerasrc`'s ISP pipeline (debayering happens inside Argus), which is why the pipeline starts there and not at `/dev/video0` directly.
-- ngrok's free tier issues a new random URL every time the tunnel restarts — there's no fixed address. `jetcam start`/`status` reads it back out of `start.log` by grepping for the ngrok URL pattern; there's no ngrok API auth wired into the app itself.
+- ngrok's free tier issues a new random URL every time the tunnel restarts — there's no fixed address. `jetcam start`/`status` reads the current URL (local or ngrok) back out of `start.log` via the `JETCAM_URL=...` marker line `start.sh` prints; there's no ngrok API auth wired into the app itself.

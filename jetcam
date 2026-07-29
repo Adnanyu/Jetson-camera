@@ -9,26 +9,30 @@ is_running() {
   [[ -f "$PIDFILE" ]] && kill -0 "$(cat "$PIDFILE")" 2>/dev/null
 }
 
+read_url() {
+  grep -oE '^JETCAM_URL=.*' "$LOGFILE" 2>/dev/null | head -1 | cut -d= -f2- || true
+}
+
 do_start() {
   if is_running; then
     echo "Already running."
   else
     cd "$APP_DIR"
     rm -f "$LOGFILE"
-    nohup ./start.sh > "$LOGFILE" 2>&1 < /dev/null &
+    nohup ./start.sh "$@" > "$LOGFILE" 2>&1 < /dev/null &
     echo $! > "$PIDFILE"
     disown
     echo "Starting..."
   fi
   for _ in $(seq 1 30); do
-    url=$(grep -oE 'https://[A-Za-z0-9.-]+\.ngrok-free\.app' "$LOGFILE" 2>/dev/null | head -1 || true)
+    url=$(read_url)
     if [[ -n "$url" ]]; then
       echo "Live at: $url"
       return 0
     fi
     sleep 1
   done
-  echo "Timed out waiting for public URL — check $LOGFILE" >&2
+  echo "Timed out waiting for app URL — check $LOGFILE" >&2
   return 1
 }
 
@@ -44,17 +48,20 @@ do_stop() {
 
 do_status() {
   if is_running; then
-    url=$(grep -oE 'https://[A-Za-z0-9.-]+\.ngrok-free\.app' "$LOGFILE" 2>/dev/null | head -1 || true)
+    url=$(read_url)
     echo "Running.${url:+ URL: $url}"
   else
     echo "Not running."
   fi
 }
 
-case "${1:-}" in
-  start) do_start ;;
+cmd="${1:-}"
+[[ $# -gt 0 ]] && shift
+
+case "$cmd" in
+  start) do_start "$@" ;;
   stop) do_stop ;;
   status) do_status ;;
-  restart) do_stop; sleep 1; do_start ;;
-  *) echo "Usage: jetcam {start|stop|status|restart}" >&2; exit 1 ;;
+  restart) do_stop; sleep 1; do_start "$@" ;;
+  *) echo "Usage: jetcam {start|stop|status|restart} [-local|-ngrok]" >&2; exit 1 ;;
 esac
